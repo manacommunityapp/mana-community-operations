@@ -1,0 +1,38 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: mana-community-operations-test
+  main:
+    allow-bean-definition-overriding: true
+  datasource:
+    url: jdbc:h2:mem:operationstest;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+
+operations:
+  enabled: true
+
+app:
+  jwt:
+    secret: dGVzdC1qd3Qtc2VjcmV0LWZvci1tYW5hLWNvbW11bml0eS12YWxpZGF0aW9uLXNlY3VyZS1rZXk=
+    expiration-ms: 86400000
+  security:
+    jwt:
+      secret: dGVzdC1qd3Qtc2VjcmV0LWZvci1tYW5hLWNvbW11bml0eS12YWxpZGF0aW9uLXNlY3VyZS1rZXk=
+      expiration-ms: 86400000
+  cors:
+    allowed-origins: "http://localhost:3000,http://localhost:4200"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
