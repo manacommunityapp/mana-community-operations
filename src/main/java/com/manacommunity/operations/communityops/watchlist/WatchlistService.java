@@ -1,5 +1,6 @@
 package com.manacommunity.operations.communityops.watchlist;
 
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,15 @@ public class WatchlistService {
 
     @Transactional
     public void deactivate(Long id, Long adminId) {
+        deactivate(id, adminId, null);
+    }
+
+    @Transactional
+    public void deactivate(Long id, Long adminId, Long callerCommunityId) {
         repo.findById(id).ifPresent(e -> {
+            if (callerCommunityId != null && !callerCommunityId.equals(e.getCommunityId())) {
+                throw new UnauthorizedActionException("Cross-community watchlist modification denied");
+            }
             e.setActive(false);
             repo.save(e);
         });

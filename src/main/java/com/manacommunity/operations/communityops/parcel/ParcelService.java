@@ -1,5 +1,6 @@
 package com.manacommunity.operations.communityops.parcel;
 
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,8 +42,20 @@ public class ParcelService {
 
     @Transactional
     public ParcelLog acknowledge(Long parcelId, Long residentUserId, String otp) {
+        return acknowledge(parcelId, residentUserId, null, true, otp);
+    }
+
+    @Transactional
+    public ParcelLog acknowledge(Long parcelId, Long residentUserId, Long callerCommunityId,
+                                 boolean allowOverride, String otp) {
         ParcelLog parcel = repo.findById(parcelId)
             .orElseThrow(() -> new IllegalArgumentException("Parcel not found"));
+        if (callerCommunityId != null && !callerCommunityId.equals(parcel.getCommunityId())) {
+            throw new UnauthorizedActionException("Cross-community parcel acknowledgement denied");
+        }
+        if (!allowOverride && parcel.getResidentUserId() != null && !parcel.getResidentUserId().equals(residentUserId)) {
+            throw new UnauthorizedActionException("Only the target resident may acknowledge this parcel");
+        }
         if (!otp.equals(parcel.getPickupOtp())) throw new IllegalArgumentException("Invalid OTP");
         if (parcel.getStatus() == ParcelStatus.PICKED_UP) throw new IllegalStateException("Already picked up");
         parcel.setStatus(ParcelStatus.PICKED_UP);

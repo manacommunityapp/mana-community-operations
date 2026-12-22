@@ -1,5 +1,6 @@
 package com.manacommunity.operations.communityops.asset;
 
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,7 +41,15 @@ public class AssetMaintenanceService {
 
     @Transactional
     public CommunityAsset updateAsset(Long id, AssetDto req) {
+        return updateAsset(id, null, req);
+    }
+
+    @Transactional
+    public CommunityAsset updateAsset(Long id, Long callerCommunityId, AssetDto req) {
         CommunityAsset asset = assetRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("Asset not found"));
+        if (callerCommunityId != null && !callerCommunityId.equals(asset.getCommunityId())) {
+            throw new UnauthorizedActionException("Cross-community asset update denied");
+        }
         asset.setName(req.name());
         asset.setCategory(req.category());
         asset.setModelNumber(req.modelNumber());
@@ -57,6 +66,17 @@ public class AssetMaintenanceService {
 
     @Transactional
     public AssetMaintenanceLog logMaintenance(Long assetId, MaintenanceLogDto req, Long reportedBy) {
+        return logMaintenance(assetId, req, reportedBy, null);
+    }
+
+    @Transactional
+    public AssetMaintenanceLog logMaintenance(Long assetId, MaintenanceLogDto req, Long reportedBy, Long callerCommunityId) {
+        if (callerCommunityId != null) {
+            CommunityAsset asset = assetRepo.findById(assetId).orElseThrow(() -> new IllegalArgumentException("Asset not found"));
+            if (!callerCommunityId.equals(asset.getCommunityId())) {
+                throw new UnauthorizedActionException("Cross-community asset maintenance log denied");
+            }
+        }
         AssetMaintenanceLog log2 = logRepo.save(AssetMaintenanceLog.builder()
             .assetId(assetId)
             .scheduleId(req.scheduleId())
@@ -98,6 +118,16 @@ public class AssetMaintenanceService {
     }
 
     public List<AssetMaintenanceLog> getHistory(Long assetId) {
+        return getHistory(assetId, null);
+    }
+
+    public List<AssetMaintenanceLog> getHistory(Long assetId, Long callerCommunityId) {
+        if (callerCommunityId != null) {
+            CommunityAsset asset = assetRepo.findById(assetId).orElseThrow(() -> new IllegalArgumentException("Asset not found"));
+            if (!callerCommunityId.equals(asset.getCommunityId())) {
+                throw new UnauthorizedActionException("Cross-community asset history access denied");
+            }
+        }
         return logRepo.findByAssetIdOrderByScheduledDateDesc(assetId);
     }
 
