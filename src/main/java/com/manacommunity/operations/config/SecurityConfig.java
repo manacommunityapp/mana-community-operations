@@ -44,11 +44,16 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, e) -> errorWriter.write(req, res, HttpStatus.FORBIDDEN, "FORBIDDEN", e.getMessage())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/error",
+                                "/actuator/health/**",
+                                "/actuator/info"
+                        ).permitAll()
+                        .requestMatchers(
                                 "/actuator/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
-                        ).permitAll()
+                        ).hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

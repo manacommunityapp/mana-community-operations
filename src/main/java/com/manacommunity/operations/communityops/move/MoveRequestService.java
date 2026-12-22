@@ -1,5 +1,6 @@
 package com.manacommunity.operations.communityops.move;
 
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +46,12 @@ public class MoveRequestService {
 
     @Transactional
     public MoveRequest approve(Long moveId, Long adminId, String notes) {
-        MoveRequest move = getById(moveId);
+        return approve(moveId, adminId, null, notes);
+    }
+
+    @Transactional
+    public MoveRequest approve(Long moveId, Long adminId, Long callerCommunityId, String notes) {
+        MoveRequest move = getAuthorizedById(moveId, adminId, callerCommunityId, true);
         move.setStatus(MoveStatus.APPROVED);
         move.setReviewedBy(adminId);
         move.setReviewedAt(Instant.now());
@@ -56,7 +62,12 @@ public class MoveRequestService {
 
     @Transactional
     public MoveRequest reject(Long moveId, Long adminId, String notes) {
-        MoveRequest move = getById(moveId);
+        return reject(moveId, adminId, null, notes);
+    }
+
+    @Transactional
+    public MoveRequest reject(Long moveId, Long adminId, Long callerCommunityId, String notes) {
+        MoveRequest move = getAuthorizedById(moveId, adminId, callerCommunityId, true);
         move.setStatus(MoveStatus.REJECTED);
         move.setReviewedBy(adminId);
         move.setReviewedAt(Instant.now());
@@ -67,6 +78,13 @@ public class MoveRequestService {
 
     @Transactional
     public MoveChecklistCompletion updateChecklist(Long moveId, Long itemId, boolean completed, Long userId, String notes) {
+        return updateChecklist(moveId, itemId, completed, userId, null, true, notes);
+    }
+
+    @Transactional
+    public MoveChecklistCompletion updateChecklist(Long moveId, Long itemId, boolean completed,
+                                                   Long userId, Long callerCommunityId, boolean allowAdminOverride, String notes) {
+        getAuthorizedById(moveId, userId, callerCommunityId, allowAdminOverride);
         MoveChecklistCompletion comp = completionRepo
             .findByMoveRequestIdAndChecklistItemId(moveId, itemId)
             .orElseGet(() -> MoveChecklistCompletion.builder()
@@ -80,7 +98,12 @@ public class MoveRequestService {
 
     @Transactional
     public MoveRequest issueNoc(Long moveId, Long adminId) {
-        MoveRequest move = getById(moveId);
+        return issueNoc(moveId, adminId, null);
+    }
+
+    @Transactional
+    public MoveRequest issueNoc(Long moveId, Long adminId, Long callerCommunityId) {
+        MoveRequest move = getAuthorizedById(moveId, adminId, callerCommunityId, true);
         List<MoveChecklistCompletion> completions = completionRepo.findByMoveRequestId(moveId);
         List<MoveChecklistItem> mandatoryItems = itemRepo
             .findByCommunityIdInAndMoveTypeOrderByDisplayOrderAsc(
@@ -107,6 +130,22 @@ public class MoveRequestService {
 
     public List<MoveChecklistCompletion> getChecklist(Long moveId) {
         return completionRepo.findByMoveRequestId(moveId);
+    }
+
+    public List<MoveChecklistCompletion> getChecklist(Long moveId, Long callerUserId, Long callerCommunityId, boolean allowAdminOverride) {
+        getAuthorizedById(moveId, callerUserId, callerCommunityId, allowAdminOverride);
+        return completionRepo.findByMoveRequestId(moveId);
+    }
+
+    private MoveRequest getAuthorizedById(Long moveId, Long callerUserId, Long callerCommunityId, boolean allowAdminOverride) {
+        MoveRequest move = getById(moveId);
+        if (callerCommunityId != null && !callerCommunityId.equals(move.getCommunityId())) {
+            throw new UnauthorizedActionException("Cross-community move request access denied");
+        }
+        if (!allowAdminOverride && !move.getResidentUserId().equals(callerUserId)) {
+            throw new UnauthorizedActionException("Only the requesting resident or community admin may access this move request");
+        }
+        return move;
     }
 
     private MoveRequest getById(Long id) {

@@ -1,5 +1,6 @@
 package com.manacommunity.operations.communityops.pass;
 
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +43,16 @@ public class DigitalPassService {
 
     @Transactional
     public DigitalPass scan(String token, Long guardUserId) {
+        return scan(token, guardUserId, null);
+    }
+
+    @Transactional
+    public DigitalPass scan(String token, Long guardUserId, Long callerCommunityId) {
         DigitalPass pass = repo.findByToken(token)
             .orElseThrow(() -> new IllegalArgumentException("Pass not found"));
+        if (callerCommunityId != null && !callerCommunityId.equals(pass.getCommunityId())) {
+            throw new UnauthorizedActionException("Cross-community pass scan denied");
+        }
         if (pass.getStatus() == PassStatus.REVOKED) throw new IllegalStateException("Pass has been revoked");
         if (pass.getStatus() == PassStatus.EXPIRED || Instant.now().isAfter(pass.getValidUntil()))
             throw new IllegalStateException("Pass has expired");
@@ -58,8 +67,19 @@ public class DigitalPassService {
 
     @Transactional
     public void revoke(Long passId, Long revokedBy) {
+        revoke(passId, revokedBy, null, true);
+    }
+
+    @Transactional
+    public void revoke(Long passId, Long revokedBy, Long callerCommunityId, boolean allowAdminOverride) {
         DigitalPass pass = repo.findById(passId)
             .orElseThrow(() -> new IllegalArgumentException("Pass not found"));
+        if (callerCommunityId != null && !callerCommunityId.equals(pass.getCommunityId())) {
+            throw new UnauthorizedActionException("Cross-community pass revocation denied");
+        }
+        if (!allowAdminOverride && !pass.getCreatedBy().equals(revokedBy)) {
+            throw new UnauthorizedActionException("Only the pass creator or community admin may revoke this pass");
+        }
         pass.setStatus(PassStatus.REVOKED);
         repo.save(pass);
     }

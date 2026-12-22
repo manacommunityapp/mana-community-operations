@@ -1,10 +1,13 @@
 package com.manacommunity.operations.communityops.manager;
 
 import com.manacommunity.common.dto.ApiResponse;
+import com.manacommunity.common.user.security.UserPrincipal;
+import com.manacommunity.operations.security.OpsTenantSupport;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Community Manager Dashboard")
@@ -18,13 +21,17 @@ public class CommunityManagerController {
 
     @GetMapping("/snapshot")
     public ResponseEntity<ApiResponse<CommunityManagerSnapshot>> getSnapshot(
-            @RequestParam Long communityId) {
-        return ResponseEntity.ok(ApiResponse.ok(managerService.getSnapshot(communityId)));
+            @RequestParam(required = false) Long communityId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        Long resolvedCommunityId = OpsTenantSupport.resolveCommunityId(principal, communityId);
+        return ResponseEntity.ok(ApiResponse.ok(managerService.getSnapshot(resolvedCommunityId)));
     }
 
     @PostMapping("/snapshot/refresh")
     public ResponseEntity<ApiResponse<CommunityManagerSnapshot>> refreshSnapshot(
-            @RequestParam Long communityId) {
-        return ResponseEntity.ok(ApiResponse.ok(managerService.refreshSnapshot(communityId)));
+            @RequestParam(required = false) Long communityId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        Long resolvedCommunityId = OpsTenantSupport.resolveCommunityId(principal, communityId);
+        return ResponseEntity.ok(ApiResponse.ok(managerService.refreshSnapshot(resolvedCommunityId)));
     }
 }
