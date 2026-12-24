@@ -41,8 +41,8 @@ public class MwHandoverController {
             @PathVariable Long handoverId,
             @AuthenticationPrincipal UserPrincipal principal) {
         AppUser user = loggedInUserService.resolve(principal);
-        employeeService.resolveAndVerifyMembership(orgId, user.getId());
-        return ResponseEntity.ok(handoverService.acknowledgeHandover(orgId, handoverId));
+        Long callerEmployeeId = employeeService.resolveAndVerifyMembership(orgId, user.getId());
+        return ResponseEntity.ok(handoverService.acknowledgeHandover(orgId, handoverId, callerEmployeeId));
     }
 
     @GetMapping("/orgs/{orgId}/handovers")

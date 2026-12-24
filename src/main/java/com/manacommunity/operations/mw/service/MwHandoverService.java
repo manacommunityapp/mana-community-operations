@@ -33,11 +33,14 @@ public class MwHandoverService {
                 .build());
     }
 
-    public MwDutyHandover acknowledgeHandover(Long orgId, Long handoverId) {
+    public MwDutyHandover acknowledgeHandover(Long orgId, Long handoverId, Long callerEmployeeId) {
         MwDutyHandover handover = handoverRepo.findById(handoverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Handover not found"));
         if (!handover.getOrganizationId().equals(orgId)) {
             throw new AccessDeniedException("Not in your org");
+        }
+        if (handover.getHandoverToId() != null && !handover.getHandoverToId().equals(callerEmployeeId)) {
+            throw new AccessDeniedException("Only the designated handover recipient can acknowledge this handover");
         }
         handover.setAcknowledged(true);
         handover.setAcknowledgedAt(LocalDateTime.now());
