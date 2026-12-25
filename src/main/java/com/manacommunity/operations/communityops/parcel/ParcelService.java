@@ -1,8 +1,10 @@
 package com.manacommunity.operations.communityops.parcel;
 
 import com.manacommunity.common.exception.UnauthorizedActionException;
+import com.manacommunity.common.notification.NotificationClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,9 @@ public class ParcelService {
 
     private final ParcelLogRepository repo;
     private final SecureRandom random = new SecureRandom();
+
+    @Autowired(required = false)
+    private NotificationClient notificationClient;
 
     @Transactional
     public ParcelLog receive(Long communityId, Long guardUserId, ParcelReceiveRequest req) {
@@ -36,7 +41,17 @@ public class ParcelService {
             .notes(req.notes())
             .build());
         log.info("[Parcel] received id={} flat={} otp={}", parcel.getId(), req.flatNumber(), otp);
-        // TODO: integrate with notification service to send OTP to resident
+        if (notificationClient != null && req.residentUserId() != null) {
+            notificationClient.sendDirectNotification(
+                req.residentUserId(),
+                communityId,
+                "Parcel Arrived at Gate",
+                "Courier " + (req.courierName() != null ? req.courierName() : "delivery")
+                    + " arrived for " + req.flatNumber() + ". Pickup OTP: " + otp,
+                "NORMAL",
+                "mana-community-operations"
+            );
+        }
         return parcel;
     }
 
