@@ -13,15 +13,18 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @ComponentScan(basePackages = {
         "com.manacommunity.operations",
+        "com.manacommunity.api",
         "com.manacommunity.common.security"
 })
 @EntityScan(basePackages = {
         "com.manacommunity.operations",
+        "com.manacommunity.api",
         "com.manacommunity.common.model",
         "com.manacommunity.common.user.model"
 })
 @EnableJpaRepositories(basePackages = {
         "com.manacommunity.operations",
+        "com.manacommunity.api",
         "com.manacommunity.common.repository",
         "com.manacommunity.common.user.repository"
 })
